@@ -2,13 +2,17 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <title>Vigie</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
-    <img src="../icons/icon.svg" alt="" width="22" height="22">
-    <h1>AbuseIPDB Lookup</h1>
-    <button type="button" id="refresh" class="icon-btn" title="Actualiser les IP de la page" aria-label="Actualiser les IP de la page">
+    <img src="../icons/icon.svg" alt="" width="28" height="28">
+    <div class="brand">
+      <h1>Vigie</h1>
+      <span class="tagline">Assistant d'analyse SOC</span>
+    </div>
+    <button type="button" id="refresh" class="icon-btn" title="Analyser à nouveau la page" aria-label="Analyser à nouveau la page">
       <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
         <path d="M21 3v6h-6"/>
@@ -23,45 +27,99 @@
 
   <main id="tab-analysis" role="tabpanel" hidden>
     <div id="noKey" class="banner" hidden>
-      Aucune clé API configurée. <a href="#" id="noKeyLink">Ouvrir les paramètres</a>
-    </div>
-    <div id="siteBanner" class="banner site-banner" hidden>
-      <span>L'analyse n'est pas activée sur <strong id="siteHost"></strong>.</span>
-      <button type="button" id="enableSite">Activer sur ce site</button>
+      Aucune clé API configurée. <a href="#" data-open-settings>Ouvrir les paramètres</a>
     </div>
 
-    <section>
+    <section class="search">
       <form id="lookupForm" class="input-row">
-        <input id="ipInput" type="text" placeholder="Vérifier une IP (ex : 8.8.8.8)" autocomplete="off" spellcheck="false">
-        <button type="submit">Vérifier</button>
+        <input id="iocInput" type="text" placeholder="IP, hash, domaine ou URL" title="Les indicateurs défangés (hxxp, [.]) sont acceptés" autocomplete="off" spellcheck="false" aria-label="Indicateur à analyser">
+        <button type="submit">Analyser</button>
       </form>
       <div id="lookupResult"></div>
+      <div class="ticket-bar">
+        <button type="button" id="copyTicket" class="secondary" title="Résumé de tous les indicateurs avec verdict et lien, prêt à coller dans un ticket" disabled>
+          <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+          Copier pour le ticket
+        </button>
+        <label class="check" title="Copier hxxp://exemple[.]com au lieu de http://exemple.com, pour que les indicateurs ne soient pas cliquables">
+          <input type="checkbox" id="defang"> Défangé
+        </label>
+      </div>
     </section>
 
-    <section>
+    <section id="hashSection">
       <div class="section-title">
-        <span>IP sur cette page</span>
-        <span id="fieldName" class="muted"></span>
+        <span>Hashes <span id="hashCount" class="count"></span></span>
+        <span class="source muted">VirusTotal</span>
       </div>
+      <div id="hashNotice" class="notice" hidden></div>
       <div class="list-actions">
-        <div id="summary" class="summary"></div>
-        <button type="button" id="copyIps" class="secondary small-btn" title="Copier les IP publiques, une par ligne" disabled>Copier</button>
-        <button type="button" id="exportCsv" class="secondary small-btn" title="Télécharger les résultats au format CSV" disabled>CSV</button>
+        <div id="hashSummary" class="summary"></div>
+        <button type="button" id="hashCopy" data-section="hash" class="secondary small-btn" title="Copier les valeurs, une par ligne (défangées si l'option est cochée)" disabled>Copier</button>
+        <button type="button" id="hashLinks" data-section="hash" class="secondary small-btn" title="Copier les liens VirusTotal, un par ligne" disabled>Liens VT</button>
+        <button type="button" id="hashCsv" data-section="hash" class="secondary small-btn" title="Télécharger les résultats au format CSV" disabled>CSV</button>
       </div>
-      <ul id="ipList" class="ip-list"></ul>
-      <div id="emptyMsg" class="muted center" hidden></div>
+      <ul id="hashList" class="ioc-list"></ul>
+      <div id="hashEmpty" class="muted center" hidden></div>
+    </section>
+
+    <section id="netSection">
+      <div class="section-title">
+        <span>Domaines et URL <span id="netCount" class="count"></span></span>
+        <span class="source muted">VirusTotal · urlscan.io</span>
+      </div>
+      <div id="netNotice" class="notice" hidden></div>
+      <div class="list-actions">
+        <div id="netSummary" class="summary"></div>
+        <button type="button" id="netCopy" data-section="net" class="secondary small-btn" title="Copier les valeurs, une par ligne (défangées si l'option est cochée)" disabled>Copier</button>
+        <button type="button" id="netLinks" data-section="net" class="secondary small-btn" title="Copier les liens VirusTotal, un par ligne" disabled>Liens VT</button>
+        <button type="button" id="netCsv" data-section="net" class="secondary small-btn" title="Télécharger les résultats au format CSV" disabled>CSV</button>
+      </div>
+      <ul id="netList" class="ioc-list"></ul>
+      <div id="netEmpty" class="muted center" hidden></div>
+    </section>
+
+    <section id="ipSection">
+      <div class="section-title">
+        <span>Adresses IP <span id="ipCount" class="count"></span></span>
+        <span id="ipSource" class="source muted"></span>
+      </div>
+      <div id="ipNotice" class="notice" hidden></div>
+      <div class="list-actions">
+        <div id="ipSummary" class="summary"></div>
+        <button type="button" id="ipCopy" data-section="ip" class="secondary small-btn" title="Copier les valeurs, une par ligne (défangées si l'option est cochée)" disabled>Copier</button>
+        <button type="button" id="ipCsv" data-section="ip" class="secondary small-btn" title="Télécharger les résultats au format CSV" disabled>CSV</button>
+      </div>
+      <ul id="ipList" class="ioc-list"></ul>
+      <div id="ipEmpty" class="muted center" hidden></div>
+      <div id="siteHint" class="site-hint" hidden>
+        <span>Afficher les scores à côté des IP, dans la page, sur <strong id="siteHost"></strong></span>
+        <button type="button" id="enableSite" class="secondary small-btn">Activer</button>
+      </div>
     </section>
   </main>
 
   <main id="tab-settings" class="settings" role="tabpanel" hidden></main>
 
-  <template id="ipCardTpl">
-    <li class="ip-card">
-      <div class="ip-row">
+  <template id="cardTpl">
+    <li class="ioc-card">
+      <div class="ioc-row">
         <span class="score"></span>
-        <span class="ip"></span>
-        <span class="place muted"></span>
-        <span class="chevron" title="Voir les détails">▶</span>
+        <span class="ioc-main">
+          <span class="ioc"></span>
+          <span class="meta muted"></span>
+        </span>
+        <span class="actions">
+          <button type="button" class="act" data-act="copy" title="Copier le lien" aria-label="Copier le lien">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+          <a class="act" data-act="open" target="_blank" rel="noopener noreferrer" title="Ouvrir" aria-label="Ouvrir">
+            <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          </a>
+        </span>
+        <span class="chevron" aria-hidden="true">
+          <svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
       </div>
       <div class="details" hidden></div>
     </li>
@@ -69,6 +127,8 @@
 
   <script src="../shared/api.js"></script>
   <script src="../shared/ip.js"></script>
+  <script src="../shared/ioc.js"></script>
+  <script src="../shared/known.js"></script>
   <script src="../shared/settings.js"></script>
   <script src="../shared/sites.js"></script>
   <script src="../shared/settings-panel.js"></script>

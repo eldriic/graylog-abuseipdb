@@ -1,8 +1,8 @@
 {
-  "name": "graylog-abuseipdb",
-  "version": "1.5.1",
+  "name": "vigie",
+  "version": "2.0.0",
   "private": true,
-  "description": "Browser extension that enriches a Graylog IP field with AbuseIPDB reputation and geolocation.",
+  "description": "Vigie: browser extension that helps SOC analysts triage IPs (AbuseIPDB) and file hashes (VirusTotal) on any page.",
   "license": "MIT",
   "author": "eldriic",
   "repository": {
@@ -21,8 +21,8 @@
     "test": "node --test \"test/*.test.js\"",
     "lint": "npm run check && npm run build:firefox && web-ext lint --source-dir dist/firefox --warnings-as-errors",
     "package": "npm run build && npm run package:firefox && npm run package:chrome",
-    "package:firefox": "web-ext build --source-dir dist/firefox --artifacts-dir artifacts --filename graylog-abuseipdb-firefox-{version}.zip --overwrite-dest",
-    "package:chrome": "web-ext build --source-dir dist/chrome --artifacts-dir artifacts --filename graylog-abuseipdb-chrome-{version}.zip --overwrite-dest",
+    "package:firefox": "web-ext build --source-dir dist/firefox --artifacts-dir artifacts --filename vigie-firefox-{version}.zip --overwrite-dest",
+    "package:chrome": "web-ext build --source-dir dist/chrome --artifacts-dir artifacts --filename vigie-chrome-{version}.zip --overwrite-dest",
     "start:firefox": "npm run build:firefox && web-ext run --source-dir dist/firefox",
     "start:chrome": "npm run build:chrome && web-ext run --target chromium --source-dir dist/chrome",
     "sign:firefox": "npm run build:firefox && web-ext sign --channel unlisted --source-dir dist/firefox --artifacts-dir artifacts",

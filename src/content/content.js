@@ -1,11 +1,13 @@
 /**
- * Content script, registered only on the Graylog sites the user authorized.
+ * Content script, registered only on the sites the user authorized (Graylog or
+ * any tool showing results in tables / definition lists).
  *
- * Finds the IPs of Graylog result tables and expanded messages — in every field
+ * Finds the IPs of result tables and expanded messages — in every field
  * whose values are all IP addresses (automatic detection, default), in every
  * field including IPs inside text ("all IPs"), or in the listed fields only —
  * adds an AbuseIPDB badge next to each IP and highlights table rows whose
- * score reaches the alert threshold.
+ * score reaches the alert threshold. With the "hash badges" option, it also
+ * adds a VirusTotal badge next to every file hash of the page (EDR consoles).
  */
 (() => {
   // Injected again when a site is authorized while its tab is already open.
@@ -16,6 +18,11 @@
   // data-ip, and data-score or data-error once its lookup is done.
   const IP_ATTR = "data-abipdb";
   const ALERT_ROW_CLASS = "abipdb-alert-row";
+  // Element holding hashes: space-separated hashes badged in it.
+  const HASH_ATTR = "data-vigie-hashes";
+  // Distinct hashes badged per page, to spare the VirusTotal quota.
+  const MAX_HASH_BADGES = 30;
+  const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "SELECT", "OPTION", "CODE", "PRE", "SVG"]);
 
   let fieldLabels = [];
   let fieldKeys = new Set();
@@ -24,6 +31,7 @@
   let autoDetect = Settings.DEFAULTS.autoDetect;
   let allIps = Settings.DEFAULTS.allIps;
   let alertThreshold = Settings.DEFAULTS.alertThreshold;
+  let hashBadges = Settings.DEFAULTS.hashBadges;
 
   const normalize = (el) => el.textContent.replace(/\s+/g, " ").trim().toLowerCase();
   const isAlert = (score) => alertThreshold > 0 && score >= alertThreshold;
@@ -170,7 +178,9 @@
     ext.runtime.sendMessage({ type: "lookup", ip }).then((res) => {
       // The cell may have been re-rendered with other IPs in the meantime.
       if (!badge.isConnected || cell.getAttribute(IP_ATTR) !== signature) return;
-      if (res?.ok) {
+      if (res?.ok && res.data.known) {
+        renderKnown(badge, res.data.known, prefix);
+      } else if (res?.ok) {
         badge.dataset.score = res.data.score;
         renderBadge(badge, res.data, prefix);
         updateRowAlert(rowOf(cell));
@@ -194,6 +204,13 @@
 
     // Prevent Graylog's value-actions menu from opening when clicking the badge.
     badge.addEventListener("click", (e) => e.stopPropagation());
+  }
+
+  /** Known indicator (settings list): no score, never an alert. */
+  function renderKnown(badge, note, prefix) {
+    badge.className = "abipdb-badge abipdb-known";
+    badge.textContent = `${prefix}connu`;
+    badge.title = `Indicateur connu : ${note}`;
   }
 
   function buildTooltip(d) {
@@ -228,12 +245,20 @@
       tip.appendChild(line);
     }
 
-    const link = document.createElement("a");
-    link.href = `https://www.abuseipdb.com/check/${encodeURIComponent(d.ip)}`;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Ouvrir sur AbuseIPDB ↗";
-    tip.appendChild(link);
+    const links = document.createElement("div");
+    links.className = "abipdb-tooltip-links";
+    for (const [text, href] of [
+      ["AbuseIPDB ↗", Ioc.links.abuseIp(d.ip)],
+      ["VirusTotal ↗", Ioc.links.vtIp(d.ip)],
+    ]) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = text;
+      links.appendChild(link);
+    }
+    tip.appendChild(links);
     return tip;
   }
 
@@ -252,17 +277,133 @@
     tip.style.top = `${fitsBelow || r.top - gap - height < 0 ? r.bottom + gap : r.top - gap - height}px`;
   });
 
-  /** Distinct IPs of the page whose score reaches the alert threshold. */
+  /* ------------------------------------------------------------------------ */
+  /* Hash badges                                                              */
+  /* ------------------------------------------------------------------------ */
+
+  /** Elements whose own text (not their children's) contains a hash. */
+  function hashElements() {
+    const found = new Map();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || SKIPPED_TAGS.has(parent.tagName) || parent.closest(".abipdb-badge, [contenteditable=true]")) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return node.nodeValue.length >= 32 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    while (walker.nextNode()) {
+      const hashes = Ioc.findHashes(walker.currentNode.nodeValue);
+      if (!hashes.length) continue;
+      const el = walker.currentNode.parentElement;
+      found.set(el, [...new Set([...(found.get(el) ?? []), ...hashes])]);
+    }
+    return found;
+  }
+
+  function scanHashes() {
+    if (!hashBadges) return;
+    const badged = new Set(
+      [...document.querySelectorAll(`[${HASH_ATTR}]`)].flatMap((el) => el.getAttribute(HASH_ATTR).split(" ")),
+    );
+    for (const [el, hashes] of hashElements()) {
+      const signature = hashes.join(" ");
+      if (el.getAttribute(HASH_ATTR) === signature) continue;
+      el.querySelectorAll(":scope > .vigie-hash-badge").forEach((b) => b.remove());
+      const allowed = hashes.filter((h) => badged.has(h) || badged.size < MAX_HASH_BADGES);
+      if (!allowed.length) continue;
+      allowed.forEach((h) => badged.add(h));
+      el.setAttribute(HASH_ATTR, signature);
+      for (const hash of allowed) el.appendChild(createHashBadge(el, signature, hash, hashes.length > 1));
+    }
+  }
+
+  function removeHashBadges() {
+    document.querySelectorAll(".vigie-hash-badge").forEach((b) => b.remove());
+    document.querySelectorAll(`[${HASH_ATTR}]`).forEach((el) => el.removeAttribute(HASH_ATTR));
+  }
+
+  function createHashBadge(el, signature, hash, labelled) {
+    const badge = document.createElement("span");
+    badge.className = "abipdb-badge vigie-hash-badge abipdb-loading";
+    badge.dataset.hash = hash;
+    const prefix = labelled ? `${hash.slice(0, 8)}… · ` : "";
+    badge.textContent = `${prefix}VT …`;
+    badge.addEventListener("click", (e) => e.stopPropagation());
+
+    ext.runtime.sendMessage({ type: "vtLookup", kind: "hash", value: hash }).then((res) => {
+      if (!badge.isConnected || el.getAttribute(HASH_ATTR) !== signature) return;
+      const d = res?.ok ? res.data : null;
+      if (d?.known) return renderKnown(badge, d.known, prefix);
+      if (!d) {
+        const quota = res?.code === "quota" || res?.code === "nokey";
+        badge.className = `abipdb-badge vigie-hash-badge ${quota ? "abipdb-paused" : "abipdb-error"}`;
+        badge.textContent = `${prefix}VT ${res?.code === "nokey" ? "sans clé" : quota ? "quota" : "erreur"}`;
+        badge.title = res?.error || "Erreur inconnue";
+        return;
+      }
+      const level = d.found ? Ioc.vtLevel(d) : "private";
+      badge.className = `abipdb-badge vigie-hash-badge abipdb-${level}`;
+      if (level === "high") badge.dataset.alert = "";
+      badge.textContent = d.found
+        ? `${prefix}VT ${d.malicious}/${d.engines}${d.threat ? ` · ${d.threat}` : ""}`
+        : `${prefix}VT inconnu`;
+      badge.appendChild(buildHashTooltip(d));
+      reportAlerts();
+    });
+    return badge;
+  }
+
+  function buildHashTooltip(d) {
+    const tip = document.createElement("div");
+    tip.className = "abipdb-tooltip";
+    const title = document.createElement("div");
+    title.className = "abipdb-tooltip-title";
+    title.textContent = d.hash ?? d.value;
+    tip.appendChild(title);
+    const rows = d.found
+      ? [
+          ["Détections", `${d.malicious} malveillants, ${d.suspicious} suspects sur ${d.engines} moteurs`],
+          ["Menace", d.threat],
+          ["Nom", d.name],
+          ["Type", d.fileType],
+          ["Signataire", d.signer],
+          ["1re soumission", d.firstSeen && new Date(d.firstSeen).toLocaleString()],
+        ]
+      : [["Info", "Inconnu de VirusTotal (jamais soumis)"]];
+    for (const [label, value] of rows) {
+      if (!value) continue;
+      const line = document.createElement("div");
+      const key = document.createElement("b");
+      key.textContent = `${label} : `;
+      line.append(key, String(value));
+      tip.appendChild(line);
+    }
+    const links = document.createElement("div");
+    links.className = "abipdb-tooltip-links";
+    const link = document.createElement("a");
+    link.href = Ioc.links.vtFile(d.hash ?? d.value);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "VirusTotal ↗";
+    links.appendChild(link);
+    tip.appendChild(links);
+    return tip;
+  }
+
+  /** Distinct IPs whose score reaches the alert threshold, plus hashes detected by 10+ engines. */
   let reportedAlerts = 0;
 
   function reportAlerts() {
-    const ips = new Set();
+    const alerts = new Set();
     for (const badge of document.querySelectorAll(".abipdb-badge[data-score]")) {
-      if (isAlert(Number(badge.dataset.score))) ips.add(badge.dataset.ip);
+      if (isAlert(Number(badge.dataset.score))) alerts.add(badge.dataset.ip);
     }
-    if (ips.size === reportedAlerts) return;
-    reportedAlerts = ips.size;
-    ext.runtime.sendMessage({ type: "pageStats", alerts: ips.size }).catch(() => {});
+    for (const badge of document.querySelectorAll(".vigie-hash-badge[data-alert]")) alerts.add(badge.dataset.hash);
+    if (alerts.size === reportedAlerts) return;
+    reportedAlerts = alerts.size;
+    ext.runtime.sendMessage({ type: "pageStats", alerts: alerts.size }).catch(() => {});
   }
 
   function refreshAlerts() {
@@ -275,6 +416,7 @@
   function scan({ retryErrors = false } = {}) {
     scanTables(retryErrors);
     scanDefinitionLists(retryErrors);
+    scanHashes();
     reportAlerts();
   }
 
@@ -292,6 +434,7 @@
   const ready = Settings.load().then((s) => {
     setSelection(s);
     alertThreshold = s.alertThreshold;
+    hashBadges = s.hashBadges && Boolean(s.vtApiKey);
   });
 
   // The popup asks which IPs of the fields are currently shown on the page.
@@ -305,7 +448,7 @@
     return true;
   });
 
-  // Apply settings changes without reloading the Graylog page.
+  // Apply settings changes without reloading the page.
   ext.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes.fieldName || changes.excludedFields || changes.autoDetect || changes.allIps) {
@@ -314,6 +457,19 @@
         document.querySelectorAll(`[${IP_ATTR}]`).forEach(undecorate);
         scan();
       });
+    }
+    if (changes.hashBadges || changes.vtApiKey) {
+      Settings.load().then((s) => {
+        hashBadges = s.hashBadges && Boolean(s.vtApiKey);
+        removeHashBadges();
+        scan();
+      });
+    }
+    if (changes.knownIocs) {
+      // Known indicators change verdicts: redo every badge.
+      document.querySelectorAll(`[${IP_ATTR}]`).forEach(undecorate);
+      removeHashBadges();
+      scan();
     }
     if (changes.alertThreshold) {
       alertThreshold = changes.alertThreshold.newValue ?? Settings.DEFAULTS.alertThreshold;

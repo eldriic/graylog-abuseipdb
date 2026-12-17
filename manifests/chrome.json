@@ -9,7 +9,11 @@
   ],
   "host_permissions": [
     "https://api.abuseipdb.com/*",
-    "https://ipwho.is/*"
+    "https://ipwho.is/*",
+    "https://www.virustotal.com/*",
+    "https://mb-api.abuse.ch/*",
+    "https://api.greynoise.io/*",
+    "https://otx.alienvault.com/*"
   ],
   "optional_host_permissions": [
     "*://*/*"
@@ -18,7 +22,7 @@
     "service_worker": "background/background.js"
   },
   "action": {
-    "default_title": "AbuseIPDB Lookup",
+    "default_title": "Vigie",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

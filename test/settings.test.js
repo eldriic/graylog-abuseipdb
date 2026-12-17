@@ -27,7 +27,7 @@ describe("Settings.sanitize", () => {
         alertThreshold: "150",
         quotaReserve: "12.6",
       }),
-      { apiKey: "key", autoDetect: true, allIps: false, fieldName: "a, b", excludedFields: "source, dstip", maxAgeDays: 365, cacheHours: 0, alertThreshold: 100, quotaReserve: 13 },
+      { apiKey: "key", vtApiKey: "", vtPerMinute: 4, vtAutoLookup: true, hashBadges: false, abuseChKey: "", greynoiseEnabled: true, greynoiseKey: "", otxEnabled: true, otxKey: "", knownIocs: "", defang: true, autoDetect: true, allIps: false, fieldName: "a, b", excludedFields: "source, dstip", maxAgeDays: 365, cacheHours: 0, alertThreshold: 100, quotaReserve: 13 },
     );
   });
 

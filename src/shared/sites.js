@@ -1,11 +1,19 @@
 /**
- * Graylog sites the user authorized. The extension has no access to web pages
- * by default: each Graylog instance is granted as an optional host permission,
- * and the content script only runs on those origins.
+ * Sites the user authorized for inline badges (Graylog or any other tool). The
+ * extension has no standing access to web pages: each site is granted as an
+ * optional host permission, and the content script only runs on those origins.
+ * Other pages are only read when the user opens the popup on them (activeTab).
  */
 globalThis.Sites = {
-  /** Required host permissions of the lookup services, never Graylog sites. */
-  API_ORIGINS: ["https://api.abuseipdb.com/*", "https://ipwho.is/*"],
+  /** Required host permissions of the lookup services, never analyzed sites. */
+  API_ORIGINS: [
+    "https://api.abuseipdb.com/*",
+    "https://ipwho.is/*",
+    "https://www.virustotal.com/*",
+    "https://mb-api.abuse.ch/*",
+    "https://api.greynoise.io/*",
+    "https://otx.alienvault.com/*",
+  ],
 
   /**
    * Match pattern covering the site of a URL ("https://graylog.example/*"), or
@@ -31,7 +39,7 @@ globalThis.Sites = {
     return pattern.replace(/\/\*$/, "");
   },
 
-  /** Match patterns of the authorized Graylog sites. */
+  /** Match patterns of the authorized sites. */
   async list() {
     const { origins = [] } = await ext.permissions.getAll();
     return origins.filter((o) => !this.API_ORIGINS.includes(o)).sort();

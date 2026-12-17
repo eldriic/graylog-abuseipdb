@@ -5,6 +5,59 @@ Toutes les évolutions notables de ce projet sont documentées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [2.0.0] - 2026-12-17
+
+L'extension devient **Vigie – Assistant d'analyse SOC** : une aide au triage
+pour toute page (EDR, SIEM, e-mail…), plus seulement Graylog et AbuseIPDB.
+
+### Ajouté
+
+- **Hashes et VirusTotal** : la popup extrait les MD5, SHA-1 et SHA-256 de la
+  page ouverte (iframes et infobulles comprises) et affiche pour chacun le
+  nombre de moteurs qui le détectent, la menace, le nom, le type, la taille,
+  le signataire, les tags et les dates ; hash inconnu signalé (`?`).
+- Copie du **lien VirusTotal** d'un hash (ou AbuseIPDB / VirusTotal d'une IP)
+  en un clic, copie de tous les hashes ou de tous les liens VT, export CSV des
+  hashes.
+- **Analyse de n'importe quelle page** à l'ouverture de la popup, sans
+  autorisation préalable (permission `activeTab`) : hashes et IP du texte.
+- Clé API VirusTotal dans les paramètres, avec test, analyse automatique
+  désactivable, et **limitation de débit** (4 requêtes par minute par défaut,
+  réglable pour les clés premium) ; la file continue popup fermée.
+- Requêtes VirusTotal du jour dans le suivi d'utilisation ; hashes dans le
+  cache (une heure seulement pour un hash inconnu).
+- Recherche manuelle et menu contextuel **Analyser « … » avec Vigie** : IP ou
+  hash, type reconnu automatiquement.
+- Lien VirusTotal dans l'info-bulle des badges d'IP.
+- **Domaines et URL** : extraits de la page (liens d'un e-mail et indicateurs
+  défangés compris, domaine du site consulté exclu) et analysés sur
+  VirusTotal (détections, catégories, registrar, titre, redirection), lien
+  urlscan.io.
+- **Copier pour le ticket** : résumé en texte brut de tous les indicateurs,
+  avec verdict, sources consultées et lien du rapport.
+- **Format défangé** (`hxxp`, `[.]`), activé par défaut, pour la copie et le
+  résumé ; les indicateurs défangés sont aussi reconnus en entrée.
+- **Sources complémentaires**, au dépliage d'un indicateur : MalwareBazaar
+  (clé abuse.ch), GreyNoise et AlienVault OTX (clés facultatives).
+- **Indicateurs connus** : IP, plages CIDR, hashes et domaines légitimes
+  (VPN, outils internes) jamais analysés ni signalés, avec note ; bouton
+  **Marquer comme connu**.
+- **Badges de hash** (option) : score VirusTotal à côté des hashes des sites
+  autorisés (consoles EDR), 30 par page, comptés dans les alertes.
+
+### Modifié
+
+- Nouveau nom, nouveau logo (œil de vigie sous une aurore) et nouvelle
+  identité visuelle **Aurore** : nuit violette éclairée de lueurs, cartes
+  translucides, accents lavande et bleu, échelle de risque pastel commune aux
+  IP et aux hashes ; badges des pages en pastel à texte sombre, lisibles sur
+  thème clair comme sombre.
+- « Sites Graylog » devient **Badges dans les pages** : les badges restent
+  disponibles sur Graylog comme sur tout outil autorisé.
+- Permissions d'hôte ajoutées : `www.virustotal.com`, `mb-api.abuse.ch`,
+  `api.greynoise.io`, `otx.alienvault.com`.
+- Archives renommées `vigie-<navigateur>-<version>.zip`.
+
 ## [1.5.1] - 2026-10-05
 
 ### Modifié
@@ -137,6 +190,7 @@ projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 - Info-bulle détaillée et lien vers AbuseIPDB.
 - Page de paramètres : clé API, champ, historique, durée du cache.
 
+[2.0.0]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v2.0.0
 [1.5.1]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v1.5.1
 [1.5.0]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v1.5.0
 [1.4.1]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v1.4.1
