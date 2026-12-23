@@ -47,9 +47,20 @@
       </div>
     </section>
 
-    <section id="hashSection">
+    <nav class="seg" role="tablist" aria-label="Type d'indicateur">
+      <button type="button" class="seg-btn" role="tab" data-pane="hash" aria-controls="hashSection">
+        <span class="seg-dot" id="hashDot"></span>Hashes <span id="hashCount" class="count"></span>
+      </button>
+      <button type="button" class="seg-btn" role="tab" data-pane="net" aria-controls="netSection">
+        <span class="seg-dot" id="netDot"></span>Domaines / URL <span id="netCount" class="count"></span>
+      </button>
+      <button type="button" class="seg-btn" role="tab" data-pane="ip" aria-controls="ipSection">
+        <span class="seg-dot" id="ipDot"></span>IP <span id="ipCount" class="count"></span>
+      </button>
+    </nav>
+
+    <section id="hashSection" class="pane" role="tabpanel">
       <div class="section-title">
-        <span>Hashes <span id="hashCount" class="count"></span></span>
         <span class="source muted">VirusTotal</span>
       </div>
       <div id="hashNotice" class="notice" hidden></div>
@@ -63,9 +74,8 @@
       <div id="hashEmpty" class="muted center" hidden></div>
     </section>
 
-    <section id="netSection">
+    <section id="netSection" class="pane" role="tabpanel" hidden>
       <div class="section-title">
-        <span>Domaines et URL <span id="netCount" class="count"></span></span>
         <span class="source muted">VirusTotal · urlscan.io</span>
       </div>
       <div id="netNotice" class="notice" hidden></div>
@@ -79,9 +89,8 @@
       <div id="netEmpty" class="muted center" hidden></div>
     </section>
 
-    <section id="ipSection">
+    <section id="ipSection" class="pane" role="tabpanel" hidden>
       <div class="section-title">
-        <span>Adresses IP <span id="ipCount" class="count"></span></span>
         <span id="ipSource" class="source muted"></span>
       </div>
       <div id="ipNotice" class="notice" hidden></div>

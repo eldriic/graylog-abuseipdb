@@ -5,6 +5,15 @@ Toutes les évolutions notables de ce projet sont documentées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [2.0.1] - 2026-12-23
+
+### Modifié
+
+- **Popup en compartiments** : les hashes, les domaines / URL et les IP ne sont
+  plus empilés mais rangés dans trois onglets (avec leur nombre et une pastille
+  du pire verdict), pour ne plus avoir à défiler jusqu'aux IP. La popup ouvre
+  le premier compartiment qui contient des indicateurs.
+
 ## [2.0.0] - 2026-12-17
 
 L'extension devient **Vigie – Assistant d'analyse SOC** : une aide au triage
@@ -190,6 +199,7 @@ pour toute page (EDR, SIEM, e-mail…), plus seulement Graylog et AbuseIPDB.
 - Info-bulle détaillée et lien vers AbuseIPDB.
 - Page de paramètres : clé API, champ, historique, durée du cache.
 
+[2.0.1]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v2.0.1
 [2.0.0]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v2.0.0
 [1.5.1]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v1.5.1
 [1.5.0]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v1.5.0
