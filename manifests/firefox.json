@@ -17,7 +17,11 @@
     "activeTab",
     "contextMenus",
     "https://api.abuseipdb.com/*",
-    "https://ipwho.is/*"
+    "https://ipwho.is/*",
+    "https://www.virustotal.com/*",
+    "https://mb-api.abuse.ch/*",
+    "https://api.greynoise.io/*",
+    "https://otx.alienvault.com/*"
   ],
   "optional_permissions": [
     "*://*/*"
@@ -26,13 +30,15 @@
     "scripts": [
       "shared/api.js",
       "shared/ip.js",
+      "shared/ioc.js",
+      "shared/known.js",
       "shared/settings.js",
       "shared/sites.js",
       "background/background.js"
     ]
   },
   "browser_action": {
-    "default_title": "AbuseIPDB Lookup",
+    "default_title": "Vigie",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

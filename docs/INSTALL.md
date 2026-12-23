@@ -1,6 +1,6 @@
 # Guide d'installation
 
-Ce guide détaille l'installation de **Graylog AbuseIPDB Lookup** sur Chrome
+Ce guide détaille l'installation de **Vigie – Assistant d'analyse SOC** sur Chrome
 (et navigateurs Chromium) et sur Firefox, sa première configuration, sa mise à
 jour et la résolution des problèmes courants.
 
@@ -45,7 +45,7 @@ dossier) dès que le mode développeur est activé.
 **Depuis les Releases (le plus simple)**
 
 1. Ouvrez la [dernière Release](https://github.com/eldriic/graylog-abuseipdb/releases/latest).
-2. Dans **Assets**, téléchargez `graylog-abuseipdb-chrome-<version>.zip`.
+2. Dans **Assets**, téléchargez `vigie-chrome-<version>.zip`.
 3. Décompressez l'archive dans un dossier **permanent**, par exemple :
    - Windows : `C:\Users\<vous>\Extensions\graylog-abuseipdb`
    - Linux / macOS : `~/Extensions/graylog-abuseipdb`
@@ -87,12 +87,12 @@ Le dossier à charger est alors `dist/chrome`.
    (*Load unpacked*).
 4. Sélectionnez le dossier qui contient `manifest.json`.
 
-La carte **Graylog AbuseIPDB Lookup** apparaît dans la liste.
+La carte **Vigie – Assistant d'analyse SOC** apparaît dans la liste.
 
 ### 3. Épingler l'icône
 
 Cliquez sur l'icône 🧩 (Extensions) de la barre d'outils, puis sur la punaise
-📌 à côté de **Graylog AbuseIPDB Lookup** pour garder l'icône visible.
+📌 à côté de **Vigie – Assistant d'analyse SOC** pour garder l'icône visible.
 
 L'extension n'a accès à aucune page tant que vous n'avez pas autorisé votre
 instance Graylog : voir [Première configuration](#première-configuration).
@@ -169,7 +169,7 @@ La signature est gratuite et se fait en mode *unlisted* : l'extension n'est
 Aucune signature requise, mais l'extension est **retirée à la fermeture de
 Firefox**.
 
-1. Téléchargez `graylog-abuseipdb-firefox-<version>.zip` depuis la
+1. Téléchargez `vigie-firefox-<version>.zip` depuis la
    [dernière Release](https://github.com/eldriic/graylog-abuseipdb/releases/latest)
    (inutile de le décompresser), ou construisez `dist/firefox` avec
    `npm run build:firefox`.
@@ -190,16 +190,17 @@ vérification de signature :
 
 ## Première configuration
 
-1. **Autorisez votre Graylog** : ouvrez-le dans un onglet, cliquez sur l'icône
-   de l'extension → **Activer sur ce site**, puis acceptez la demande du
-   navigateur. Autre possibilité : onglet **Paramètres** → **Sites Graylog** →
-   saisissez l'adresse (ex. `https://graylog.exemple.fr`) → **Ajouter**.
-2. Onglet **Paramètres** (également accessible depuis les options de
-   l'extension) : collez votre **clé API AbuseIPDB**. Les réglages sont
-   enregistrés automatiquement, sans bouton à cliquer.
-3. Cliquez sur **Tester la clé** : le quota restant s'affiche si la clé est
-   valide (ce test consomme une requête).
-4. Choisissez les colonnes analysées (carte **Détection**) :
+1. Onglet **Paramètres** (également accessible depuis les options de
+   l'extension) : collez votre **clé API AbuseIPDB** (IP) et votre **clé API
+   VirusTotal** (hashes). Les réglages sont enregistrés automatiquement, sans
+   bouton à cliquer.
+2. Cliquez sur **Tester la clé** sous chacune : le test consomme une requête.
+3. *Facultatif* — **badges dans Graylog** (ou un autre outil) : ouvrez-le dans
+   un onglet, cliquez sur l'icône de l'extension → **Activer** en bas de la
+   liste des IP, puis acceptez la demande du navigateur. Autre possibilité :
+   onglet **Paramètres** → **Badges dans les pages** → saisissez l'adresse
+   (ex. `https://graylog.exemple.fr`) → **Ajouter**.
+4. Choisissez les colonnes qui reçoivent des badges (carte **Détection des IP**) :
    - par défaut, la **détection automatique** enrichit toutes les colonnes ne
      contenant que des IP (`o365_audit_ClientIP`, `remip`, `src_ip`…) ;
      listez dans **Champs exclus** celles à ignorer (ex. `source`) ;
@@ -212,19 +213,22 @@ vérification de signature :
    Les noms doivent correspondre aux colonnes affichées dans Graylog (casse
    ignorée), séparés par des virgules.
 
-Les autres réglages (`maxAgeInDays`, cache, seuil d'alerte, réserve de quota)
+Les autres réglages (VirusTotal, `maxAgeInDays`, cache, seuil d'alerte, réserve de quota)
 sont décrits dans le [README](../README.md#paramètres).
 
 ## Vérifier que tout fonctionne
 
-1. Ouvrez Graylog et lancez une recherche dont les résultats affichent le
+1. Ouvrez une page qui contient un hash (par exemple le rapport VirusTotal du
+   fichier de test EICAR) et cliquez sur l'icône de l'extension : la section
+   **Hashes** liste le hash avec son nombre de détections.
+2. Ouvrez Graylog et lancez une recherche dont les résultats affichent le
    colonne d'IP (tableau de messages, widget d'agrégation ou détail d'un
    message).
-2. Un badge coloré (score, ville, pays) doit apparaître à côté de chaque IP
+3. Un badge coloré (score, ville, pays) doit apparaître à côté de chaque IP
    publique de ce champ ; les IP privées s'affichent en gris.
-3. Survolez un badge pour afficher le détail.
-4. Cliquez sur l'icône de l'extension : l'onglet **Analyse** liste les IP de
-   la page, triées par risque.
+4. Survolez un badge pour afficher le détail.
+5. Cliquez sur l'icône de l'extension : l'onglet **Analyse** liste les hashes
+   et les IP de la page, triés par risque.
 
 ## Mettre à jour
 
@@ -233,7 +237,10 @@ Les réglages (clé API, champs, cache) sont conservés lors d'une mise à jour.
 > [!NOTE]
 > Depuis la version 1.5.0, l'extension ne lit plus toutes les pages : après
 > une mise à jour depuis une version 1.4.x, autorisez votre Graylog une fois
-> (icône de l'extension → **Activer sur ce site**).
+> (icône de l'extension → **Activer**).
+>
+> La version 2.0.0 (Vigie) ajoute l'accès à `www.virustotal.com` : le
+> navigateur peut demander d'accepter cette nouvelle permission.
 
 **Chrome et dérivés**
 
@@ -276,9 +283,15 @@ La clé API et le cache sont effacés avec l'extension.
 | `npm run sign:firefox` : *Duplicate add-on ID found* / *add-on ID already in use* | L'identifiant `graylog-abuseipdb@local` est déjà associé à un autre compte Mozilla | Remplacez `gecko.id` dans `manifests/firefox.json` par un identifiant unique (ex. `graylog-abuseipdb@votre-domaine`) puis relancez |
 | `npm run sign:firefox` : *Version already exists* | Version déjà signée | Augmentez `version` dans `package.json` |
 | `npm run sign:firefox` : *401 / Unauthorized* | Identifiants API incorrects ou variables non exportées | Vérifiez `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` dans le terminal courant |
-| Aucun badge dans Graylog, la popup propose **Activer sur ce site** | Site Graylog non autorisé | Cliquez sur **Activer sur ce site** et acceptez la demande du navigateur |
-| Aucun badge dans Graylog, site autorisé | Détection désactivée et nom de champ différent, ou colonne exclue | Vérifiez la carte **Détection** des **Paramètres** ; la popup indique le mode et les champs |
-| Popup : *Rechargez la page pour lancer l'analyse* | Onglet ouvert pendant une mise à jour de l'extension | Rechargez l'onglet Graylog |
+| Aucun badge dans Graylog, la popup propose **Activer** | Site Graylog non autorisé | Cliquez sur **Activer** et acceptez la demande du navigateur |
+| Hashes affichés avec `—` | Pas de clé VirusTotal | Saisissez la clé dans **Paramètres** |
+| Hashes `…` qui restent longtemps en attente | Limite de 4 requêtes par minute (clé gratuite) | Normal : la file continue popup fermée ; rouvrez la popup plus tard (résultats en cache) |
+| Hash `?` | Hash inconnu de VirusTotal (fichier jamais soumis) | Revérifié automatiquement après une heure |
+| « MalwareBazaar : Clé abuse.ch manquante » dans le détail | Pas de clé abuse.ch | Créez une clé gratuite sur auth.abuse.ch et collez-la dans **Sources complémentaires** |
+| « GreyNoise : limite quotidienne atteinte » | Quota sans clé épuisé | Ajoutez une clé GreyNoise Community, ou attendez le lendemain |
+| Un domaine attendu n'apparaît pas | Domaine du site consulté (exclu), ou extension non reconnue comme TLD | Collez-le dans la recherche manuelle |
+| Un indicateur légitime remonte à chaque alerte | — | Dépliez-le → **Marquer comme connu**, ou ajoutez-le aux **Indicateurs connus** |
+| Aucun badge dans Graylog, site autorisé | Détection désactivée et nom de champ différent, ou colonne exclue | Vérifiez la carte **Détection des IP** des **Paramètres** ; la popup indique le mode et les champs |
 | Badges gris `privée` | IP privées ou réservées (RFC 1918, CGNAT, loopback…) | Comportement normal : elles ne sont jamais envoyées à AbuseIPDB |
 | Badges gris `quota` | Réserve de quota atteinte | Attendez la réinitialisation (00:00 UTC), baissez la **réserve de quota** puis cliquez sur le bouton vert d'actualisation de la popup, ou utilisez la recherche manuelle |
 | Badges « erreur » | Requête refusée — survolez le badge pour lire le message exact | Voir les lignes suivantes |

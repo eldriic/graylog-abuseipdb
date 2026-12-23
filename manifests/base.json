@@ -1,6 +1,6 @@
 {
-  "name": "Graylog AbuseIPDB Lookup",
-  "description": "Score AbuseIPDB et géolocalisation des IP de vos colonnes Graylog (détection automatique ou champs choisis).",
+  "name": "Vigie – Assistant d'analyse SOC",
+  "description": "Aide au triage SOC : réputation des IP (AbuseIPDB) et des hashes (VirusTotal) de la page ouverte — SIEM, EDR, e-mails…",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
