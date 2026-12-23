@@ -178,6 +178,47 @@ input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px 
 
 #lookupResult:not(:empty) { margin-top: 10px; }
 
+/* Indicator compartments: one section shown at a time */
+.seg {
+  display: flex;
+  gap: 4px;
+  margin: 12px 14px 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.seg-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 4px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.seg-btn:hover { color: var(--text); filter: none; box-shadow: none; }
+.seg-btn.active { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.seg-btn .count { margin-left: 0; }
+.seg-btn.empty:not(.active) { opacity: 0.6; }
+/* Worst verdict of the compartment, so a threat is seen without opening it */
+.seg-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 22%, transparent);
+}
+.seg-dot:not([class*="lvl-"]) { display: none; }
+.pane { border-bottom: 0; }
+
 .section-title {
   display: flex;
   align-items: baseline;
@@ -213,7 +254,7 @@ input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px 
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 300px;
+  max-height: 340px;
   overflow-y: auto;
 }
 .ioc-card {

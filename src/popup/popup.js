@@ -33,6 +33,9 @@ let pageHost = "";
 let siteToEnable = null;
 /** Increments on every page analysis, so late answers of a previous one are dropped. */
 let generation = 0;
+/** Compartment shown ("hash", "net", "ip"); `panePicked` once the analyst chose one. */
+let pane = "hash";
+let panePicked = false;
 
 const valueOf = (d) => d.value ?? d.hash ?? d.ip;
 const kindOf = (d) => d.kind ?? (d.ip !== undefined ? "ip" : "hash");
@@ -359,10 +362,51 @@ function updateCard(section, d) {
 function renderSummary(section) {
   const summary = $(`${section}Summary`);
   summary.replaceChildren();
+  let worst = null;
   for (const l of LEVELS) {
     const n = lists[section].filter((d) => levelOf(d) === l.key).length;
-    if (n) summary.appendChild(el("span", `lvl-${l.key}`, `${l.label} ${n}`));
+    if (!n) continue;
+    summary.appendChild(el("span", `lvl-${l.key}`, `${l.label} ${n}`));
+    if (!worst && l.key !== "known") worst = l;
   }
+  const dot = $(`${section}Dot`);
+  dot.className = worst ? `seg-dot lvl-${worst.key}` : "seg-dot";
+  dot.title = worst ? `Pire verdict : ${worst.label.toLowerCase()}` : "";
+}
+
+/* -------------------------------------------------------------------------- */
+/* Compartments                                                               */
+/* -------------------------------------------------------------------------- */
+
+const paneButtons = () => document.querySelectorAll(".seg-btn");
+
+function showPane(name) {
+  pane = name;
+  for (const btn of paneButtons()) {
+    const active = btn.dataset.pane === name;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active);
+    $(`${btn.dataset.pane}Section`).hidden = !active;
+  }
+}
+
+/** Indicators found in a section (before the per-section lookup limit). */
+const countOf = (section) => Number($(`${section}Count`).textContent) || 0;
+
+function setCount(section, n) {
+  $(`${section}Count`).textContent = n ? String(n) : "";
+  document.querySelector(`.seg-btn[data-pane="${section}"]`).classList.toggle("empty", !n);
+  // Until the analyst picks one, leave an empty compartment for the first one with indicators.
+  if (panePicked || countOf(pane)) return;
+  const first = Object.keys(lists).find(countOf);
+  if (first) showPane(first);
+}
+
+for (const btn of paneButtons()) {
+  btn.addEventListener("click", () => {
+    panePicked = true;
+    showPane(btn.dataset.pane);
+  });
 }
 
 function setResults(section, results, { render = true } = {}) {
@@ -404,7 +448,7 @@ function vtRank(d) {
  */
 async function analyzeVt(section, items, total, gen) {
   const { vtApiKey, vtAutoLookup, vtPerMinute } = await Settings.load();
-  $(`${section}Count`).textContent = total ? String(total) : "";
+  setCount(section, total);
   if (!items.length) {
     setResults(section, []);
     return setEmpty(section, section === "hash" ? "Aucun hash (MD5, SHA-1, SHA-256) sur cette page." : "Aucun domaine ni URL externe sur cette page.");
@@ -491,7 +535,7 @@ async function analyzeIps(tab, text, gen) {
   const { ips, source } = await pageIps(tab, text);
   if (gen !== generation) return;
   $("ipSource").textContent = source;
-  $("ipCount").textContent = ips.length ? String(ips.length) : "";
+  setCount("ip", ips.length);
   setNotice("ip", apiKey ? [] : ["Ajoutez une clé AbuseIPDB pour obtenir les scores. ", settingsLink("Paramètres")]);
 
   if (!ips.length) {
@@ -555,14 +599,15 @@ function pageNetItems(text, host) {
 
 async function analyzePage() {
   const gen = ++generation;
+  panePicked = false;
   for (const section of Object.keys(lists)) {
     setNotice(section, []);
     setResults(section, []);
     setEmpty(section, "");
-    $(`${section}Count`).textContent = "";
+    setCount(section, 0);
   }
   $("ipSource").textContent = "";
-  setEmpty("hash", "Lecture de la page…");
+  for (const section of Object.keys(lists)) setEmpty(section, "Lecture de la page…");
   $("siteHint").hidden = true;
 
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
@@ -571,8 +616,9 @@ async function analyzePage() {
   try {
     text = Ioc.refang(await readPageText(tab.id));
   } catch {
-    setEmpty("hash", "Cette page ne peut pas être analysée (page du navigateur ou boutique d'extensions).");
-    setEmpty("ip", "Saisissez un indicateur ci-dessus.");
+    for (const section of Object.keys(lists)) {
+      setEmpty(section, "Cette page ne peut pas être analysée (page du navigateur ou boutique d'extensions). Saisissez un indicateur ci-dessus.");
+    }
     return;
   }
   if (gen !== generation) return;
@@ -718,5 +764,6 @@ async function init() {
   }
 }
 
+showPane(pane);
 init();
 refresh();
