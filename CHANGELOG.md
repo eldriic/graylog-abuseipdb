@@ -5,6 +5,14 @@ Toutes les évolutions notables de ce projet sont documentées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [2.0.2] - 2026-12-23
+
+### Corrigé
+
+- **Popup ouverte dans un onglet ou une fenêtre** : elle s'adapte à la largeur
+  de l'écran (centrée, 760 px au plus) au lieu de rester à 420 px, et le fond
+  couvre toute la fenêtre au lieu de se répéter en bandes.
+
 ## [2.0.1] - 2026-12-23
 
 ### Modifié
@@ -199,6 +207,7 @@ pour toute page (EDR, SIEM, e-mail…), plus seulement Graylog et AbuseIPDB.
 - Info-bulle détaillée et lien vers AbuseIPDB.
 - Page de paramètres : clé API, champ, historique, durée du cache.
 
+[2.0.2]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v2.0.2
 [2.0.1]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v2.0.1
 [2.0.0]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v2.0.0
 [1.5.1]: https://github.com/eldriic/graylog-abuseipdb/releases/tag/v1.5.1

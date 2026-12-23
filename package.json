@@ -1,6 +1,6 @@
 {
   "name": "vigie",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "description": "Vigie: browser extension that helps SOC analysts triage IPs (AbuseIPDB) and file hashes (VirusTotal) on any page.",
   "license": "MIT",

@@ -8,6 +8,12 @@
  */
 const $ = (id) => document.getElementById(id);
 
+// A toolbar popup has no tab of its own: anything else (tab, detached window)
+// gets the full-width layout.
+ext.tabs.getCurrent().then((tab) => {
+  if (tab) document.documentElement.classList.add("in-tab");
+}, () => {});
+
 /** Indicators looked up per section and per popup opening, to spare the quotas. */
 const MAX_ITEMS = { hash: 50, net: 30, ip: 50 };
 /** Characters read per frame: enough for a long results page. */
